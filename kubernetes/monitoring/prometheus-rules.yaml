@@ -1,0 +1,63 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sample-app-slo
+  namespace: monitoring
+  labels:
+    app: sample-app
+    prometheus: kube-prometheus
+    role: alert-rules
+spec:
+  groups:
+    - name: slo.recording
+      interval: 30s
+      rules:
+        # Success rate over 5m window
+        - record: job:request_success_rate:ratio_rate5m
+          expr: |
+            sum(rate(http_requests_total{job="sample-app",status!~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="sample-app"}[5m]))
+
+        # Success rate over 1h window (for burn-rate alert)
+        - record: job:request_success_rate:ratio_rate1h
+          expr: |
+            sum(rate(http_requests_total{job="sample-app",status!~"5.."}[1h]))
+            /
+            sum(rate(http_requests_total{job="sample-app"}[1h]))
+
+    - name: slo.alerts
+      rules:
+        # Multi-window burn-rate: fires when 1h burn rate > 14x error budget
+        - alert: HighErrorBurnRate
+          expr: |
+            (1 - job:request_success_rate:ratio_rate1h{job="sample-app"}) > (14 * (1 - 0.99))
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "High error burn rate for {{ $labels.job }}"
+            description: >
+              Error burn rate is {{ $value | humanizePercentage }} —
+              more than 14× the allowed error budget.
+              At this rate the monthly SLO will be exhausted in under 2 hours.
+            dashboard_url: "http://grafana.monitoring.svc.cluster.local/d/golden-signals"
+
+        - alert: ElevatedErrorRate
+          expr: |
+            (1 - job:request_success_rate:ratio_rate5m{job="sample-app"}) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Elevated error rate for {{ $labels.job }}"
+            description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+
+        # Node-level alert — used in inhibition rule
+        - alert: NodeNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Node {{ $labels.node }} is not ready"

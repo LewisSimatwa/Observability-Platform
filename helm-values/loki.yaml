@@ -1,0 +1,55 @@
+deploymentMode: SingleBinary
+loki:
+  commonConfig:
+    replication_factor: 1
+  storage:
+    type: azure
+    bucketNames:
+      chunks: loki-chunks
+      ruler: loki-ruler
+      admin: loki-admin
+    azure:
+      accountName: "${STORAGE_ACCOUNT_NAME}"
+      accountKey: "${STORAGE_ACCOUNT_KEY}"
+      containerName: loki-chunks
+  schemaConfig:
+    configs:
+      - from: "2024-01-01"
+        store: tsdb
+        object_store: azure
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+  ruler:
+    enabled: true
+    alertmanager_url: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
+    storage:
+      type: local
+      local:
+        directory: /rules
+    rule_path: /tmp/rules
+    ring:
+      kvstore:
+        store: inmemory
+singleBinary:
+  replicas: 1
+  persistence:
+    size: 10Gi
+chunksCache:
+  allocatedMemory: 1024
+extraVolumes:
+  - name: loki-rules
+    configMap:
+      name: loki-alert-rules
+extraVolumeMounts:
+  - name: loki-rules
+    mountPath: /rules/fake
+gateway:
+  enabled: false
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0

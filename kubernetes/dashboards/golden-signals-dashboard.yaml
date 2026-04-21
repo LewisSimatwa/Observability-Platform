@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: golden-signals-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  golden-signals.json: |
+    {
+      "title": "Golden Signals — Sample App",
+      "uid": "golden-signals",
+      "refresh": "30s",
+      "time": { "from": "now-1h", "to": "now" },
+      "panels": [
+        {
+          "id": 1, "type": "timeseries", "title": "Latency (p50/p95/p99)",
+          "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{job='sample-app'}[5m])) by (le))",
+              "legendFormat": "p50"
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job='sample-app'}[5m])) by (le))",
+              "legendFormat": "p95"
+            },
+            {
+              "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{job='sample-app'}[5m])) by (le))",
+              "legendFormat": "p99"
+            }
+          ]
+        },
+        {
+          "id": 2, "type": "timeseries", "title": "Traffic (req/s)",
+          "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "sum(rate(http_requests_total{job='sample-app'}[5m]))",
+              "legendFormat": "req/s"
+            }
+          ]
+        },
+        {
+          "id": 3, "type": "timeseries", "title": "Error Rate (%)",
+          "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "sum(rate(http_requests_total{job='sample-app', status=~'5..'}[5m])) / sum(rate(http_requests_total{job='sample-app'}[5m])) * 100",
+              "legendFormat": "error %"
+            }
+          ]
+        },
+        {
+          "id": 4, "type": "timeseries", "title": "Saturation (CPU + Memory)",
+          "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace='apps'}[5m])) by (pod)",
+              "legendFormat": "CPU — {{ pod }}"
+            },
+            {
+              "expr": "sum(container_memory_working_set_bytes{namespace='apps'}) by (pod) / 1024 / 1024",
+              "legendFormat": "MEM MB — {{ pod }}"
+            }
+          ]
+        },
+        {
+          "id": 5, "type": "stat", "title": "SLO Error Budget Remaining (%)",
+          "gridPos": { "x": 0, "y": 16, "w": 24, "h": 4 },
+          "targets": [
+            {
+              "expr": "(1 - (1 - job:request_success_rate:ratio_rate1h{job='sample-app'}) / (1 - 0.99)) * 100",
+              "legendFormat": "Budget remaining"
+            }
+          ],
+          "thresholds": {
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 20 },
+              { "color": "green", "value": 50 }
+            ]
+          }
+        }
+      ]
+    }

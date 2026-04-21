@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: logs-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  logs.json: |
+    {
+      "title": "Application Logs",
+      "uid": "app-logs",
+      "refresh": "10s",
+      "panels": [
+        {
+          "id": 1, "type": "logs", "title": "Pod Logs",
+          "gridPos": { "x": 0, "y": 0, "w": 24, "h": 16 },
+          "targets": [
+            {
+              "expr": "{namespace=\"$namespace\", pod=~\"$pod\"}"
+            }
+          ],
+          "options": { "dedupStrategy": "none", "showTime": true, "sortOrder": "Descending" }
+        },
+        {
+          "id": 2, "type": "stat", "title": "Log Volume by Level (1h)",
+          "gridPos": { "x": 0, "y": 16, "w": 24, "h": 6 },
+          "targets": [
+            {
+              "expr": "sum by (level) (count_over_time({namespace=\"apps\"} | json | __error__=\"\" [1h]))",
+              "legendFormat": "{{ level }}"
+            }
+          ]
+        }
+      ],
+      "templating": {
+        "list": [
+          {
+            "name": "namespace", "type": "query",
+            "query": "label_values(namespace)",
+            "datasource": "Loki"
+          },
+          {
+            "name": "pod", "type": "query",
+            "query": "label_values({namespace=\"$namespace\"}, pod)",
+            "datasource": "Loki"
+          }
+        ]
+      }
+    }

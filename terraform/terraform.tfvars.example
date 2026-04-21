@@ -1,0 +1,12 @@
+# Copy this file to terraform.tfvars and fill in the values
+# cp terraform.tfvars.example terraform.tfvars  (Linux/Mac)
+# copy terraform.tfvars.example terraform.tfvars  (Windows CMD)
+
+resource_group_name    = "rg-observability"
+cluster_name           = "aks-observability"
+location               = "eastus"
+node_count             = 1
+node_vm_size           = "Standard_DC4as_v5"
+storage_account_name   = "your-globally-unique-storage-account-name"
+grafana_admin_password = "your-grafana-admin-password"
+storage_account_key    = "your-azure-storage-account-key"

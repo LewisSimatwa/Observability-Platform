@@ -1,0 +1,27 @@
+config:
+  serverPort: 3101
+  clients:
+    - url: http://loki.logging.svc.cluster.local:3100/loki/api/v1/push
+
+  snippets:
+    pipelineStages:
+      - cri: {}
+      # Parse JSON app logs and promote fields to labels
+      - json:
+          expressions:
+            level: level
+            method: method
+            status_code: status_code
+            msg: msg
+      - labels:
+          level:
+          method:
+          status_code:
+      # Drop noisy debug logs from the stream
+      - drop:
+          expression: '.*level="debug".*'
+
+tolerations:
+  - key: node-role.kubernetes.io/master
+    operator: Exists
+    effect: NoSchedule

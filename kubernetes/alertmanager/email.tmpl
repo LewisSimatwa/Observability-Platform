@@ -1,0 +1,32 @@
+{{ define "email.custom.html" }}
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>
+  body { font-family: sans-serif; font-size: 14px; color: #333; }
+  .header { background: #c0392b; color: white; padding: 16px; border-radius: 4px 4px 0 0; }
+  .body { border: 1px solid #ddd; padding: 16px; border-radius: 0 0 4px 4px; }
+  .alert { margin-bottom: 16px; padding: 12px; border-left: 4px solid #c0392b; background: #fdf2f2; }
+  .label { font-weight: bold; }
+  a { color: #2980b9; }
+</style></head>
+<body>
+<div class="header">
+  <h2 style="margin:0">⚠ Prometheus Alert — {{ .GroupLabels.alertname }}</h2>
+</div>
+<div class="body">
+{{ range .Alerts }}
+<div class="alert">
+  <p><span class="label">Alert:</span> {{ .Labels.alertname }}</p>
+  <p><span class="label">Severity:</span> {{ .Labels.severity }}</p>
+  <p><span class="label">Namespace:</span> {{ .Labels.namespace }}</p>
+  <p><span class="label">Description:</span> {{ .Annotations.description }}</p>
+  {{ if .Annotations.dashboard_url }}
+  <p><a href="{{ .Annotations.dashboard_url }}">Open Grafana Dashboard →</a></p>
+  {{ end }}
+  <p><span class="label">Fired at:</span> {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}</p>
+</div>
+{{ end }}
+</div>
+</body>
+</html>
+{{ end }}
